@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCENES, GUIDE, PARTS = ROOT / "scenes", ROOT / "guide", ROOT / "parts"
-OUT = Path(os.environ.get("MOHO_SHOTS_OUT") or Path.home() / "Moho Shots")
+_out = os.environ.get("MOHO_SHOTS_OUT", "")
+OUT = Path(_out) if _out and not _out.startswith("${") else Path.home() / "Moho Shots"
 
 
 def moho():

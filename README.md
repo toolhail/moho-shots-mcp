@@ -50,6 +50,9 @@ Windows with Moho Pro 13.5.2. Newer versions should open the projects, and macOS
 **Apps that open `.mcpb` files, such as Claude Desktop:** download the file from
 [Releases](https://gitlab.com/naokioleo/moho-shots-mcp/-/releases) and open it.
 
+**As a Claude Code plugin:** the repository is one. It needs `uv` and Python 3.11 or newer already installed. If the tools are missing the
+first time, the download was still running: open `/mcp` and reconnect. Try it with `claude --plugin-dir <this folder>`.
+
 **Everything else:**
 
 1. `git clone https://gitlab.com/naokioleo/moho-shots-mcp.git`, then run in that folder: `uv sync`
@@ -87,6 +90,13 @@ Agents that show MCP prompts also get six starters: `scene`, `character`, `drawi
 - A painted scene takes 10 to 20 seconds the first time. Paint does not animate by itself, only through bones and layers.
 - `.anme` files must be saved again in Moho 12 or newer first.
 
+## What it runs and sends
+
+- Starts one small server on your computer with `uv`. The first start downloads the Python packages pinned in `uv.lock` from PyPI.
+- Starts your own Moho in the background to render, and the ffmpeg that comes with one of those packages to make movies.
+- Saves projects and movies in `Moho Shots` in your home folder.
+- Sends nothing to us or anyone else: no account, no tracking. The agent you use sees your prompts and the pictures.
+
 ## Safety
 
 Lua in scenes and in `.moho` files runs with your rights when Moho renders. So `.moho` files from elsewhere that contain Lua are listed but
@@ -96,5 +106,7 @@ Paths to other computers are refused. The server itself makes no network connect
 ## Tests
 
 `check_language.py`, `check_walk.py` and `check_safety.py` (hostile and damaged input) in `tests` need no Moho. `uv run tests/check_mcp.py --render` does.
+
+Problems or questions: hello@toolhail.com
 
 MIT licence. Not affiliated with Lost Marble. Moho is their trademark.

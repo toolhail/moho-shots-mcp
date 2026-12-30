@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "moho-shots-mcp",
   "display_name": "Moho Shots",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Describe an animation in plain words and get it as a Moho project and a movie: characters, rigs, effects, titles.",
   "author": {"name": "Moho Shots"},
   "homepage": "https://gitlab.com/naokioleo/moho-shots-mcp",

@@ -1,0 +1,37 @@
+{
+  "name": "moho-shots",
+  "displayName": "Moho Shots",
+  "version": "0.2.1",
+  "description": "Describe a 2D animation in plain words and get it as an editable Moho project and a movie. Unofficial; needs Moho Pro 13.5.",
+  "author": {
+    "name": "toolhail",
+    "url": "https://github.com/toolhail"
+  },
+  "homepage": "https://github.com/toolhail/moho-shots-mcp",
+  "repository": "https://github.com/toolhail/moho-shots-mcp",
+  "license": "MIT",
+  "keywords": [
+    "moho",
+    "animation",
+    "2d",
+    "rigging",
+    "character-animation",
+    "watercolor"
+  ],
+  "userConfig": {
+    "moho": {
+      "type": "string",
+      "title": "Moho program",
+      "description": "Full path to the Moho program. Leave empty to find it automatically",
+      "required": false,
+      "default": ""
+    },
+    "shots_folder": {
+      "type": "string",
+      "title": "Shots folder",
+      "description": "Where projects and movies are saved. Leave empty for 'Moho Shots' in your home folder",
+      "required": false,
+      "default": ""
+    }
+  }
+}
