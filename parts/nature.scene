@@ -1,0 +1,72 @@
+def cloud big=0.3 top=#ffffff low=#c9d9ee {
+  shape gradient linear low top 90 { path "M-1 -0.3 C-1.35 -0.3 -1.4 0.12 -1.05 0.18 C-1.05 0.55 -0.55 0.68 -0.35 0.42 C-0.15 0.85 0.55 0.8 0.6 0.38 C0.95 0.55 1.25 0.3 1.08 0.05 C1.4 -0.02 1.3 -0.3 1 -0.3 Z" } scale big pivot 0,0 name puff
+}
+
+def sun big=0.14 color=#fff3b0 glow=#ffd76a70 {
+  circle 0,0 (big*2.6) gradient radial glow #ffd76a00 pulse 0.05 3s name glow
+  circle 0,0 big fill color name disc
+}
+
+// A leafy tree standing on 0,0, about 1 unit tall.
+def tree leaf=#4f9d52 under=#2f6f4a bark=#6b4a35 wind=1.2 {
+  group trunkgroup {
+    path "M-0.07 0 C-0.035 0.12 -0.04 0.3 -0.045 0.5 L0.045 0.5 C0.04 0.3 0.035 0.12 0.075 0 Z" gradient linear bark #8d664a 0 name trunk
+    group crown pivot 0,0.35 sway wind 3s (rand(0,1)) {
+      circle -0.2,0.5 0.17 fill under
+      circle 0.2,0.5 0.17 fill under
+      circle 0,0.55 0.2 fill under
+      circle -0.15,0.66 0.19 fill leaf
+      circle 0.17,0.64 0.18 fill leaf
+      circle 0,0.79 0.2 fill leaf
+      circle -0.06,0.82 0.09 fill #ffffff22 soft 10
+    }
+  }
+}
+
+def pine leaf=#2f6b57 light=#4b8f70 bark=#5a4032 {
+  box 0,0.06 0.06,0.14 fill bark name trunk
+  for i in 0..3 {
+    poly (-0.26+i*0.055),(0.1+i*0.2) (0.26-i*0.055),(0.1+i*0.2) 0,(0.42+i*0.2) gradient linear leaf light (90) name tier
+  }
+}
+
+// Rolling ground. y is its height in the frame.
+def hills y=-0.4 color=#6bb06a low=#3f8455 bumps=0.08 wide=5 seedling=1 {
+  shape gradient linear low color 90 {
+    blob (-wide/2)!,-1.4! (-wide/2)!,y! \
+      (-wide*0.36),(y+bumps*sin(seedling*2.1)) (-wide*0.2),(y-bumps*cos(seedling*1.3)) (-wide*0.05),(y+bumps*sin(seedling*3.7)) \
+      (wide*0.1),(y-bumps*0.6*cos(seedling)) (wide*0.25),(y+bumps*cos(seedling*2.6)) (wide*0.38),(y-bumps*sin(seedling*1.7)) (wide/2)!,y! (wide/2)!,-1.4!
+  } name land
+}
+
+def grass n=14 wide=0.5 tall=0.1 color=#4d9a4f {
+  for i in 0..(n-1) {
+    let px = (-wide/2 + wide*i/max(1,n-1) + rand(-0.01,0.01))
+    let h = (tall*rand(0.6,1.1))
+    poly (px-0.008),0 (px+0.008),0 (px+rand(-0.02,0.02)),h fill color pivot px,0 sway 6 1.6s (i/n) name blade
+  }
+}
+
+def flower petal=#ff7aa8 heart=#ffd34d stem=#4b8f4a tall=0.3 {
+  group plant pivot 0,0 sway 4 2.2s (rand(0,1)) {
+    curve 0,0 0.015,(tall*0.5) 0,tall fill none line stem 5
+    ellipse 0.05,(tall*0.4) 0.05,0.018 25 fill stem
+    for a in 0 60 120 180 240 300 {
+      ellipse (0.055*cos(radians(a))),(tall+0.055*sin(radians(a))) 0.045,0.028 a fill petal
+    }
+    circle 0,tall 0.028 fill heart
+  }
+}
+
+def stars n=60 wide=3.6 tall=1.4 color=#ffffff {
+  for i in 1..n {
+    circle (rand(-wide/2,wide/2)),(rand(-tall/2,tall/2)) (rand(0.002,0.006)) fill color opacity (rand(0.4,1)) pulse 0.35 (rand(1.2,3))s (rand(0,1)) name star
+  }
+}
+
+def moon big=0.16 color=#f4f0d8 glow=#c9d6ff50 {
+  circle 0,0 (big*2.4) gradient radial glow #c9d6ff00 name glow
+  circle 0,0 big fill color tone #8a90b050 16 14 135 name disc
+  circle (-big*0.3),(big*0.25) (big*0.16) fill #d8d2b4 name crater
+  circle (big*0.28),(-big*0.2) (big*0.22) fill #d8d2b4 name crater
+}

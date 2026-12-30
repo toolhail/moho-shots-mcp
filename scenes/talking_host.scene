@@ -1,0 +1,30 @@
+prompt "A friendly presenter looks at us and says: Hi! Today we draw a fox in three easy steps. Show the three steps as cards."
+length 6s
+background #2c5f7c #17364c
+let shirt = #f2b441
+circle -0.75,0 0.95 fill #ffffff10 pulse 0.02 4s
+face at -0.75,-0.05 scale 0.95 hair=#2b2130 iris=#6a4a2c top=shirt say="Hi! Today we draw a fox, in three easy steps." when=0.4s mood=1
+
+def step n=1 when=1s label="" {
+  group card at (0.2+n*0.0),(0.95-n*0.47) popin when pivot -0.35,0 shadow #00000060 10 14 {
+    box 0.42,0 1.3,0.36 0.06 fill #fdf7ea
+    circle 0,0 0.12 fill #e8623c
+    text "{n}" font "Arial Bold" size 0.15 at 0,0 fill #ffffff
+    text label font "Arial Bold" size 0.1 at 0.18,0 align left fill #23384a
+    children
+  }
+}
+step n=1 when=2.3s label="Shapes"
+step n=2 when=3.0s label="Outline"
+step n=3 when=3.7s label="Colour"
+group icons {
+  group one at 1.12,0.47 popin 2.5s { circle 0,0 0.08 fill none line #e8623c 5; poly -0.08,0.05 -0.07,0.15 -0.01,0.08 fill none line #e8623c 5; poly 0.08,0.05 0.07,0.15 0.01,0.08 fill none line #e8623c 5 }
+  group two at 1.12,0 popin 3.2s { path "M0 -0.1 C-0.05 -0.06 -0.1 -0.02 -0.1 0.05 L-0.09 0.15 L-0.03 0.09 L0.03 0.09 L0.09 0.15 L0.1 0.05 C0.1 -0.02 0.05 -0.06 0 -0.1 Z" fill none line #23384a 5 }
+  group three at 1.12,-0.47 popin 3.9s {
+    path "M0 -0.1 C-0.05 -0.06 -0.1 -0.02 -0.1 0.05 L-0.09 0.15 L-0.03 0.09 L0.03 0.09 L0.09 0.15 L0.1 0.05 C0.1 -0.02 0.05 -0.06 0 -0.1 Z" fill #ef7d3a line #23384a 4
+    path "M0 -0.1 C-0.04 -0.06 -0.08 -0.03 -0.09 0.01 C-0.05 0.02 -0.02 -0.01 0 -0.04 C0.02 -0.01 0.05 0.02 0.09 0.01 C0.08 -0.03 0.04 -0.06 0 -0.1 Z" fill #ffffff
+    circle -0.04,0.035 0.012 fill #23384a
+    circle 0.04,0.035 0.012 fill #23384a
+    circle 0,-0.085 0.016 fill #23384a
+  }
+}

@@ -1,0 +1,44 @@
+prompt "A lonely noodle bar on a rainy night street, neon sign flickering, a man in a dark coat waits outside, reflections on the wet road."
+length 5s
+background #1b1c3a #32305c
+let neon = #ff4f8b
+seed 4
+group skyline depth -4 {
+  for i in 0..12 {
+    let w = (rand(0.22,0.4))
+    let h = (rand(0.7,1.3))
+    let cx = (-2.1+i*0.35)
+    box cx,(-0.5+h/2) w,h fill #242449 name tower
+    for j in 1..5 { box (cx+pick(-0.07,0,0.07)),(-0.45+h*rand(0.35,0.92)) 0.03,0.04 fill #ffd98a opacity (pick(0.15,0.5,0.9)) name lit }
+  }
+}
+group bar {
+  box 0.35,0.02 1.7,1.1 fill #3a2a48 name wall
+  for r in 0..6 { for b in 0..8 { box (-0.42+b*0.2+(r%2)*0.09),(0.53-r*0.05) 0.18,0.04 0.004 fill #46325550 name brick } }
+  box 0.12,-0.13 0.95,0.52 0.02 gradient linear #ff9b45 #ffd98a 90 line #1a1426 8 name window
+  for i in 0..2 { group lamp at (-0.2+i*0.32),0.12 sway 4 2.5s (i*0.3) pivot 0,0.02 { line 0,0.02 0,-0.04 line #1a1426 3; path "M-0.05 -0.09 L0.05 -0.09 L0.02 -0.04 L-0.02 -0.04 Z" fill #c0392b } }
+  circle 0.15,-0.2 0.07 fill #7a3b2e name cook
+  box 0.15,-0.32 0.22,0.12 0.04 fill #f4ece0 name apron
+  box 0.12,-0.37 0.95,0.05 fill #5c3326 name counter
+  box 0.92,-0.2 0.32,0.68 0.01 fill #241a33 line #1a1426 8 name door
+  box 0.92,-0.05 0.2,0.24 0.01 fill #ffb35c name doorlight
+  for i in 0..4 { let left = (-0.42+i*0.216)
+    poly left,0.2 (left+0.108),0.2 (left+0.106),0.07 (left-0.004),0.07 fill #d8405a name stripe
+    poly (left+0.108),0.2 (left+0.216),0.2 (left+0.216),0.07 (left+0.106),0.07 fill #f4ece0 name stripe }
+}
+group sign at 0.2,0.4 opacity 0s:1 1.2s:1 1.25s:0.25 1.3s:1 1.4s:0.4 1.5s:1 3.4s:1 3.45s:0.3 3.55s:1 step {
+  text "NOODLES" font "Arial Bold" size 0.2 at 0,0 fill none line neon 16 blur 14 name halo opacity 0.8
+  text "NOODLES" font "Arial Bold" size 0.2 at 0,0 fill none line neon 7 name tube
+  text "NOODLES" font "Arial Bold" size 0.2 at 0,0 fill none line #ffe3ee 2.5 name core
+}
+circle 0.2,0.35 0.9 gradient radial #ff4f8b40 #ff4f8b00 name spill
+box 0,-0.78 4,0.56 gradient linear #14142a #25244a 90 name road
+box 0,-0.51 4,0.03 fill #4b4870 name kerb
+group wet opacity 0.5 {
+  box 0.12,-0.72 0.95,0.36 gradient linear #ff9b4500 #ff9b45 90 blur 12
+  box 0.2,-0.76 1.1,0.42 gradient linear #ff4f8b00 #ff4f8bb0 90 blur 20
+  for i in 0..7 { box 0.15,(-0.6-i*0.05) (rand(0.8,1.5)),0.008 fill #14142a bob 0.05,0 1.4s (rand(0,1)) }
+}
+person at -0.75,-0.74 scale 0.86 top=#4a5480 pants=#2c3354 hair=#0f0f18 skin=#c99a86 { idle 2.5s; nod 0.8s from 2.6s to 3.4s }
+rain 220 slant=-6
+particles splashes at 0,-0.75 { count 60; life 0.3s; area 4,0.4; speed 0; ellipse 0,0 0.03,0.007 fill none line #aebcff90 1.5 scale 0s:0.2 0.3s:1.2 opacity 0s:1 0.3s:0 }

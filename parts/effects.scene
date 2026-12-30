@@ -1,0 +1,39 @@
+def rain amount=160 color=#cfe2ff90 slant=-8 {
+  particles drops at 0,1.15 { count amount; life 0.75s; area 4.2,0.1; speed 3.4 0.5; direction (-90+slant) 1; line 0,0 (slant*-0.0018),0.11 line color 2 }
+}
+
+def snowfall amount=120 color=#ffffff {
+  particles flakes at 0,1.1 { count amount; life 6s; area 4.2,0.1; speed 0.36 0.12; direction -90 34; circle 0,0 0.011 fill color soft 1.5 }
+}
+
+def smoke big=0.09 color=#55556699 {
+  particles puffs { count 34; life 2.2s; area 0.05,0.02; speed 0.42 0.1; direction 86 26; gravity -0.05
+    circle 0,0 big fill color soft 14 scale 0s:0.4 2.2s:2.6 opacity 0s:0.8 2.2s:0 }
+}
+
+def fire big=1 {
+  group flames scale big {
+    circle 0,0.12 0.5 gradient radial #ff9a3c66 #ff9a3c00 pulse 0.08 0.4s name glow
+    particles red { count 40; life 0.8s; area 0.2,0.03; speed 0.55 0.15; direction 90 24
+      path "M0 0.09 C0.03 0.05 0.06 0.02 0.05 -0.03 C0.04 -0.07 -0.04 -0.07 -0.05 -0.03 C-0.06 0.02 -0.02 0.04 0 0.09 Z" fill #e8431f soft 3 scale 0s:1.5 0.8s:0.1 }
+    particles orange { count 34; life 0.65s; area 0.14,0.03; speed 0.45 0.12; direction 90 20
+      path "M0 0.09 C0.03 0.05 0.06 0.02 0.05 -0.03 C0.04 -0.07 -0.04 -0.07 -0.05 -0.03 C-0.06 0.02 -0.02 0.04 0 0.09 Z" fill #ff9d2e soft 3 scale 0s:1.15 0.65s:0.1 }
+    particles yellow { count 26; life 0.45s; area 0.08,0.02; speed 0.36 0.1; direction 90 16
+      circle 0,0 0.045 fill #ffe98a soft 5 scale 0s:1.1 0.45s:0.1 }
+    particles sparks { count 14; life 1.3s; area 0.16,0.05; speed 0.75 0.3; direction 90 40; circle 0,0 0.006 fill #ffd070 opacity 0s:1 1.3s:0 }
+  }
+}
+
+// A cartoon bang. when sets the moment.
+def explosion when=0.5s color=#ff9a2e hot=#fff2b0 dark=#4a4450 {
+  particles smoke { count 26; life 1.2s; burst when; speed 0.9 0.5; direction 90 360; drag 2.5; circle 0,0 0.12 fill dark scale 0s:0.3 0.25s:1 1.2s:0.05 }
+  particles flame { count 22; life 0.6s; burst when; speed 1 0.5; direction 90 360; drag 3; circle 0,0 0.12 fill color scale 0s:0.4 0.15s:1 0.6s:0.05 }
+  particles bits { count 24; life 0.9s; burst when; speed 2.2 0.7; direction 90 360; gravity 2; aim; box 0,0 0.05,0.018 fill dark }
+}
+
+def bubble say="Hello!" wide=0.7 tall=0.28 face_name="Arial Bold" letter=0.075 when=0s {
+  group balloon popin when pivot (-wide*0.3),(-tall*0.7) {
+    shape fill #ffffff line #1d1d28 3 { path "M-0.36 0.5 C-0.5 0.5 -0.5 0.5 -0.5 0 C-0.5 -0.5 -0.5 -0.5 -0.36 -0.5 L-0.34 -0.5 L-0.4 -0.95 L-0.2 -0.5 L0.36 -0.5 C0.5 -0.5 0.5 -0.5 0.5 0 C0.5 0.5 0.5 0.5 0.36 0.5 Z" } scale wide,tall pivot 0,0
+    text say font face_name size letter fill #1d1d28
+  }
+}

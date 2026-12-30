@@ -1,0 +1,30 @@
+{
+  "manifest_version": "0.4",
+  "name": "moho-shots-mcp",
+  "display_name": "Moho Shots",
+  "version": "0.1.0",
+  "description": "Describe an animation in plain words and get it as a Moho project and a movie: characters, rigs, effects, titles.",
+  "author": {"name": "Moho Shots"},
+  "homepage": "https://gitlab.com/naokioleo/moho-shots-mcp",
+  "license": "MIT",
+  "keywords": ["moho", "animation", "2d", "cartoon", "rigging", "lip sync", "motion graphics", "character animation"],
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "server.py"],
+      "env": {"MOHO_SHOTS_APP": "${user_config.moho}"}
+    }
+  },
+  "user_config": {
+    "moho": {
+      "type": "string",
+      "title": "Moho program",
+      "description": "Leave empty to use the installed Moho",
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": {"platforms": ["win32", "darwin"], "runtimes": {"python": ">=3.11"}}
+}

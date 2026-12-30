@@ -1,0 +1,6 @@
+[project]
+name = "moho-shots"
+version = "0.1.0"
+description = "MCP server that turns plain prompts into Moho 13 animations: drawings, rigs, motion, effects and movies"
+requires-python = ">=3.11"
+dependencies = ["mcp>=2,<3", "pillow>=11", "fonttools>=4.50", "imageio-ffmpeg>=0.6"]

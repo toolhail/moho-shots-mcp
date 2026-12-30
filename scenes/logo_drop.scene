@@ -1,0 +1,21 @@
+prompt "A logo opening: a drop falls, splats into a round badge, and the name BLUE KETTLE pops up letter by letter with a small tagline."
+length 4s
+background #fff6e4
+let main = #1f5fa8
+ellipse 0,0.75 0.09,0.13 fill main at 0s:0,0.6 0.5s:0,-0.55 in visible 0s:yes 0.52s:no scale 0s:0.8,1 0.5s:0.8,1.4 name drop
+group badge at 0,0.22 {
+  circle 0,0 0.4 fill main popin 0.5s name disc
+  for a in 0 45 90 135 180 225 270 315 {
+    circle (0.1*cos(radians(a))),(0.1*sin(radians(a))) 0.045 fill main at 0s:0,0 0.5s:0,0 0.95s:(0.5*cos(radians(a))),(0.5*sin(radians(a))) out scale 0.5s:1 1s:0.01 visible 0s:no 0.5s:yes name splash
+  }
+  group kettle popin 0.95s sway 2 1.6s {
+    path "M-0.17 -0.17 C-0.23 -0.05 -0.17 0.1 0 0.1 C0.17 0.1 0.23 -0.05 0.17 -0.17 Z" fill #ffffff
+    path "M0.16 -0.02 L0.27 0.09 L0.3 0.07 L0.2 -0.12 Z" fill #ffffff
+    arc 0,0.06 0.15,0.17 15 165 line #ffffff 12
+    circle 0,0.115 0.025 fill #ffffff
+    box 0,-0.04 0.2,0.02 0.01 fill main
+  }
+  for i in 0..2 { curve (0.22+i*0.04),0.13 (0.245+i*0.04),0.17 (0.215+i*0.04),0.21 (0.24+i*0.04),0.25 fill none line #ffffff 4 taper 0.2 1 0.1 opacity 0s:0 1.4s:0 1.8s:0.9 bob 0.008,0.015 0.9s (i*0.3) name steam }
+}
+text "BLUE KETTLE" font "Arial Black" size 0.24 at 0,-0.5 fill main reveal pop 1.1s 0.05s
+text "tea for slow mornings" font "Georgia" size 0.105 at 0,-0.72 fill #e0793a fadein 2.1s 2.6s name tagline

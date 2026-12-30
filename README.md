@@ -1,0 +1,92 @@
+# Moho Shots
+
+Describe an animation in plain words and let your AI agent build it in Moho: characters, rigs, movement, effects and titles.
+
+![Fox trotting through snow](media/fox.gif)
+
+You write a prompt:
+
+> A little orange fox trots through falling snow at dusk, then stops and winks.
+
+The agent draws it, rigs it, animates it, looks at the pictures and fixes what is off. Six pictures across a shot usually
+take 2 to 5 seconds. Then keep talking: *"bigger tail"*, *"slower"*, *"show me four skies"*, *"make the movie"*.
+
+![Nine finished examples](media/shots.jpg)
+
+Other prompts that ship with their finished scenes:
+
+- A girl with a ponytail walks through a misty forest at sunrise, the trees slide past at different speeds.
+- A friendly presenter says: Hi! Today we draw a fox in three easy steps. Show the steps as cards.
+- A lonely noodle bar on a rainy night street, neon sign flickering.
+- A retro rocket blasts off from a small moon base, lots of smoke, the ground shakes.
+- An animated bar chart of our bakery's bread sales, with the best day highlighted.
+
+You get a normal `.moho` project with named layers, bones and keys, and an mp4 or gif. Open it in Moho and keep working by hand.
+
+## What it can do
+
+- Vector drawing, gradients, shading, soft edges, sketchy and crayon looks, SVG paths, text in any installed font
+- Bones, smooth bending, springy parts, walk, run, jump, wave, nod and point
+- Lip sync guessed from the words, blinking, switch layers
+- Particles: rain, snow, smoke, fire, explosions, or your own
+- Camera moves, parallax depth, masks, blend modes, morphs, loops, sound
+- Lua drawing for patterns and tentacles
+- Characters and scenes that came with your Moho, or your own projects
+
+Moho works in the background, so a window you have open is left alone. No plugin is needed.
+
+The agent writes a short text for each scene. You never have to read it, but you can: [guide/language.md](guide/language.md).
+
+## Setup
+
+Needs Moho Pro 13.5 with a licence, [uv](https://docs.astral.sh/uv/), and an agent that supports MCP. Built and tested on
+Windows with Moho Pro 13.5.2. Newer versions should open the projects, and macOS paths are included, but neither is tested.
+
+**Apps that open `.mcpb` files, such as Claude Desktop:** download the file from
+[Releases](https://gitlab.com/naokioleo/moho-shots-mcp/-/releases) and open it.
+
+**Everything else:**
+
+1. `git clone https://gitlab.com/naokioleo/moho-shots-mcp.git`, then run in that folder: `uv sync`
+2. Add the server to your agent. For Claude Code:
+   `claude mcp add --scope user moho-shots -- uv run --directory <this folder> server.py`
+3. Optional, for Claude: copy `skills/moho-shots` to `~/.claude/skills/`.
+
+| Setting | Does |
+|---|---|
+| `MOHO_SHOTS_APP` | Path to the Moho program, if it is not found |
+| `MOHO_SHOTS_OUT` | Where shots are saved. Default: `Moho Shots` in your home folder |
+| `MOHO_SHOTS_LUA=0` | Refuse scenes that contain Lua |
+
+## Tools
+
+| Tool | Does |
+|---|---|
+| `moho_start` | Turn a plain request into the examples and notes needed to build it |
+| `moho_make_shot` | Check, build and picture a scene in one call |
+| `moho_explore` | One frame with several colours or numbers, on one sheet |
+| `moho_render_stills` | Chosen frames of a shot or any `.moho` file |
+| `moho_render_movie`, `moho_movie_status` | mp4, gif or png frames, with sound |
+| `moho_inspect`, `moho_library` | Look inside a project, search the artwork that came with Moho |
+| `moho_open` | Open the result in Moho |
+| `moho_guide`, `moho_list_shots`, `moho_read_shot`, `moho_status` | Reference and housekeeping |
+
+Agents that show MCP prompts also get six starters: `scene`, `character`, `drawing`, `effect`, `title` and `talk`.
+
+## Limits
+
+- Smart bone actions, mesh warps and 3D models can be used from existing projects, but not created.
+- Lip sync follows the spelling. It suits cartoons, not close matching to a recording.
+- Changes made by hand in Moho don't flow back into the scene text.
+- `.anme` files must be saved again in Moho 12 or newer first.
+
+## Safety
+
+Lua in scenes and in `.moho` files runs with your rights when Moho renders. Read scenes and projects from strangers first, or
+set `MOHO_SHOTS_LUA=0`, which covers scenes but not projects brought in with `use`.
+
+## Tests
+
+`uv run tests/check_language.py` needs no Moho. `uv run tests/check_mcp.py --render` does.
+
+MIT licence. Not affiliated with Lost Marble. Moho is their trademark.

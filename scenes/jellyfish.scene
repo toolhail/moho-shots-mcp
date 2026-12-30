@@ -1,0 +1,27 @@
+prompt "A glowing jellyfish drifts up through dark deep water, its tentacles waving, with tiny bubbles and dust in the light."
+length 6s
+background #0d3b5c #04101f
+let glow = #7fe3ff
+poly -0.7,1.1 0.1,1.1 0.9,-1.1 -0.9,-1.1 gradient linear #8fdcff00 #8fdcff38 90 blur 30 name beam
+group jelly at 0s:0,-0.25 6s:0.1,0.2 linear {
+  circle 0,0.12 0.75 gradient radial #59c8ff55 #59c8ff00 pulse 0.06 1.5s name aura
+  script tentacles {
+    local pulse = math.sin(time * 4.19)
+    for i = 0, 8 do
+      local x0 = -0.24 + i * 0.06
+      local points = {}
+      for k = 0, 14 do
+        local d = k / 14
+        local sway = math.sin(time * 2.094 - d * 5 + i * 0.7) * 0.11 * d
+        points[#points + 1] = {x0 * (1 + 0.12 * pulse) * (1 - 0.35 * d) + sway, 0.08 - d * (0.55 + 0.12 * math.sin(i * 2.3))}
+      end
+      draw(points, {line = {0.62, 0.9, 1, 0.75}, width = 6, widths = {1, 0.7, 0.15}})
+    end
+  }
+  for i in 0..2 { curve (-0.1+i*0.1),0.1 (-0.14+i*0.12),-0.08 (-0.06+i*0.08),-0.24 (-0.12+i*0.12),-0.4 fill none line #ffc3ec 16 taper 1 0.8 0.5 0.1 sway 5 1.5s (i*0.25) opacity 0.8 name arm }
+  path "M-0.34 0.06 C-0.34 0.34 -0.18 0.48 0 0.48 C0.18 0.48 0.34 0.34 0.34 0.06 C0.28 0.1 0.24 0.03 0.17 0.06 C0.12 0.1 0.06 0.03 0 0.06 C-0.06 0.1 -0.12 0.03 -0.17 0.06 C-0.24 0.1 -0.28 0.03 -0.34 0.06 Z" gradient radial #eafcff glow #3a8fd8c0 scale 0s:1,1 0.6s:0.86,1.1 1.5s:1,1 loop pivot 0,0.3 name bell
+  for i in 0..2 { ellipse (-0.12+i*0.12),0.26 0.035,0.055 fill #ffb7ea90 soft 5 pulse 0.12 1.5s name heart }
+  ellipse -0.13,0.36 0.07,0.03 35 fill #ffffff90 soft 6 name shine
+}
+particles bubbles at 0,-1.1 { count 26; life 6s; area 3.4,0.1; speed 0.36 0.14; direction 90 8; circle 0,0 0.014 fill #bfeaff20 line #bfeaff90 1.5 }
+particles dust { count 60; life 6s; area 3.6,2; speed 0.03 0.02; direction 90 360; circle 0,0 0.005 fill #cfefff soft 2 opacity 0s:0 2s:0.8 6s:0 }

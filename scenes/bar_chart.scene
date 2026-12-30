@@ -1,0 +1,21 @@
+prompt "An animated bar chart: our bakery's bread sales from Monday to Friday, 40, 55, 48, 72 and 95, with the best day highlighted."
+length 5s
+background #fbf3e6
+let bars = #e9b872
+let best = #d9572b
+text "Bread sold this week" font "Georgia" size 0.15 at -1.45,0.72 align left fill #4a2f22 reveal fade 0s 0.02s
+def bar px=0 v=50 day="Mon" secs=0.5 c=#e9b872 {
+  group column at px,-0.6 {
+    box 0,(v*0.006) 0.34,(v*0.012) 0.03 fill c pivot 0,0 scale (secs)s:1,0.001 (secs+0.5)s:1,1.08 (secs+0.7)s:1,1 name body
+    text "{v}" font "Arial Bold" size 0.12 at 0,(v*0.012+0.09) fill #4a2f22 popin (secs+0.55)s
+    text day font "Arial" size 0.095 at 0,-0.15 fill #8a6b58
+  }
+}
+for i in 0..3 { line -1.45,(-0.6+i*0.3) 1.45,(-0.6+i*0.3) line #e5d6c0 2 }
+bar px=-1.1 v=40 day="Mon" secs=0.8 c=bars
+bar px=-0.55 v=55 day="Tue" secs=1.0 c=bars
+bar px=0 v=48 day="Wed" secs=1.2 c=bars
+bar px=0.55 v=72 day="Thu" secs=1.4 c=bars
+bar px=1.1 v=95 day="Fri" secs=1.6 c=best
+line -1.45,-0.6 1.45,-0.6 line #4a2f22 5
+star 1.45,0.62 0.12 0.055 5 fill #f5b52e popin 2.6s sway 10 1s

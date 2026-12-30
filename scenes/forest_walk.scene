@@ -1,0 +1,25 @@
+prompt "A girl with a ponytail walks through a misty forest at sunrise, the camera follows her and the trees slide past at different speeds."
+length 5s
+background #f7b98b #fff0cf
+camera { at 0s:-1,0.02 5s:1,0.02 linear }
+
+sun big=0.2 at 0.4,0.25 depth -9
+group far depth -6 opacity 0.55 {
+  hills -0.25 color=#d99a86 low=#e8b79a bumps=0.12 wide=9 seedling=4
+  for i in 0..13 { pine leaf=#c98a80 light=#dba08f bark=#b87d75 at (-3.2+i*0.5+rand(-0.1,0.1)),-0.32 scale (rand(0.6,0.95)) }
+}
+group middle depth -2.5 opacity 0.85 {
+  hills -0.4 color=#a7806f low=#8b6a62 bumps=0.06 wide=9 seedling=2
+  for i in 0..9 { pine leaf=#7a5f5e light=#a27a6c bark=#5e4a4c at (-3+i*0.7+rand(-0.12,0.12)),-0.45 scale (rand(1.1,1.5)) }
+}
+ellipse 0,-0.45 4,0.22 fill #ffe8c890 soft 40 depth -1.5 name mist
+
+hills -0.62 color=#6f7a4d low=#3d4a38 bumps=0.015 wide=9 name path
+for i in 0..8 { grass n=9 wide=0.6 tall=0.09 color=#55643f at (-2.9+i*0.75),-0.63 }
+person at -1.5,-0.74 scale 0.92 top=#d8513d pants=#39425e hair=#8a4a24 long=1 { walk 1s travel }
+
+group near depth 0.7 {
+  for i in 0..3 { path "M-0.12 -1.3 C-0.06 -0.6 -0.08 0.4 -0.1 1.3 L0.1 1.3 C0.07 0.4 0.06 -0.6 0.14 -1.3 Z" fill #2d2830 at (-1.9+i*1.35),0 }
+  for i in 0..7 { grass n=10 wide=0.6 tall=0.22 color=#2d2f2c at (-2.2+i*0.6),-1.02 }
+}
+particles leaves at 0,0.9 { count 26; life 5s; area 5,0.2; speed 0.3 0.1; direction -110 25; ellipse 0,0 0.02,0.009 fill #e8833a spin 1.7s }
