@@ -116,7 +116,8 @@ async def explore(
 
     def work():
         images, notes = {}, []
-        with tempfile.TemporaryDirectory(prefix="moho_shots_") as temp:
+        OUT.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="_explore_", dir=OUT) as temp:
             for i, values in enumerate(variations, 1):
                 path = Path(temp) / str(i) / f"{valid_name(shot)}.moho"
                 shots.make(shot, text, values, path)
@@ -215,7 +216,10 @@ async def guide(topic: Annotated[str | None, Field(description="Topic name; leav
 
 @mcp.tool(name="moho_inspect", annotations={"title": "Look inside a Moho project", **READ})
 async def inspect(path: Shot):
-    """List a project's layers, bones, media and movement, with pictures. Opens .moho files without changing them."""
+    """List a project's layers, bones, media and movement, with pictures. Opens .moho files without changing them.
+
+    A project from elsewhere that contains Lua is listed but not rendered, because its scripts would run on this computer.
+    """
     file = await run(shots.project, path)
     document = await run(projects.read_project, file)
     data, text = document["project_data"], await run(projects.outline, document)

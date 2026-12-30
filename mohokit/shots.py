@@ -1,9 +1,10 @@
 """Finished shots on disk: the scene text next to the Moho project it builds."""
-import re
+import shutil
+import time
 from pathlib import Path
 
 from .build import Builder
-from .config import OUT, PARTS, SCENES, valid_name
+from .config import OUT, PARTS, SCENES, local, valid_name
 
 
 def parts():
@@ -41,13 +42,16 @@ def source(name):
 
 
 def prompt(text):
-    m = re.search(r'^\s*prompt\s+"?(.*?)"?\s*$', text, re.M)
-    return m[1] if m else ""
+    for line in text.splitlines():
+        word, _, said = line.strip().partition(" ")
+        if word == "prompt":
+            return said.strip().strip('"')
+    return ""
 
 
 def project(name):
     """A shot name, or a path to any .moho file, to the project's path."""
-    path = Path(name).expanduser()
+    path = local(name)
     if path.suffix.lower() == ".moho":
         if not path.is_file():
             raise ValueError(f"{path} does not exist")
@@ -65,8 +69,11 @@ def make(name, text, changes=None, target=None):
     """Build and save. Returns the builder, for its length and controls."""
     folder = OUT / valid_name(name)
     builder = Builder(text, parts(), folder, changes=changes)
-    path = target or folder / f"{name}.moho"
+    path, text_file = target or folder / f"{name}.moho", folder / f"{name}.scene"
+    if target is None and path.is_file() and text_file.is_file() and path.stat().st_mtime > text_file.stat().st_mtime + 2:
+        # Someone worked on this project in Moho since it was made: keep their version beside the new one.
+        shutil.copy2(path, folder / f"{name} edited {time.strftime('%Y-%m-%d %H%M%S')}.moho")
     builder.save(path)
     if target is None:
-        (folder / f"{name}.scene").write_text(text, encoding="utf-8")
+        text_file.write_text(text, encoding="utf-8")
     return builder

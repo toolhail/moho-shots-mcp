@@ -10,6 +10,7 @@
 - Mouths: closed, open and o already read as speech. With nine shapes it looks finished.
 - Walk travel is about 1.4 times leg length per cycle. Feet slide when a camera or group moves the figure at another speed, so use `travel`.
 - Give each performance a start, a main pose held for at least half a second, and an end. `idle` keeps a held pose alive.
+- Heavy creatures on two legs: see the example forest_beast. Paint body and tail as one watercolor that flexes, limbs and head on top.
 - Animals: a body bone, neck, head, tail in two or three `springy` or `sway` bones with later phases, and legs with keyed turns.
   A trot moves diagonal legs together. A gallop gathers and stretches the back.
 - Birds: two bones per wing, the outer one a quarter cycle late. Body rises as the wings go down.

@@ -49,7 +49,8 @@ class Node:
     block: str | None = None
 
 
-TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|[^\s"()]+')
+PLAIN = re.compile(r'[^\s"()]+')
+QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 NUMBER = re.compile(r"[-+]?(\d+\.?\d*|\.\d+)")
 MATH = {n: getattr(math, n) for n in ("sin", "cos", "tan", "atan2", "sqrt", "floor", "ceil", "exp", "log", "hypot", "radians")}
 MATH |= {"x": lambda p: p[0], "y": lambda p: p[1], "abs": abs, "min": min, "max": max, "round": round, "int": int, "pi": math.pi}
@@ -98,9 +99,14 @@ def evaluate(text, env, line):
                 return MATH[n.func.id](*args)
         raise SceneError(f"line {line}: can't work out '{text}'")
     try:
-        return go(ast.parse(text.strip(), mode="eval"))
+        result = go(ast.parse(text.strip(), mode="eval"))
+        if isinstance(result, (int, float)) and not abs(result) < 1e12:
+            raise SceneError(f"line {line}: '{text[:60]}' gives an endless or far too large number")
+        return result
     except SceneError:
         raise
+    except (RecursionError, MemoryError):
+        raise SceneError(f"line {line}: that expression is nested too deeply") from None
     except (SyntaxError, ZeroDivisionError, ValueError, TypeError, OverflowError) as error:
         raise SceneError(f"line {line}: can't work out '{text}': {error}") from None
 
@@ -115,19 +121,40 @@ def split_commas(text):
     return parts + [text[start:]]
 
 
+def pieces(text, line):
+    """(start, text) of every quote, (bracketed part) and plain word."""
+    i = 0
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+            continue
+        start = i
+        if text[i] == "(":
+            depth = 0
+            while i < len(text):
+                depth += (text[i] == "(") - (text[i] == ")")
+                i += 1
+                if not depth:
+                    break
+            if depth:
+                raise SceneError(f"line {line}: a '(' is never closed")
+        else:
+            m = (QUOTED if text[i] == '"' else PLAIN).match(text, i)
+            if not m:
+                raise SceneError(f"line {line}: " + ("a quote is never closed" if text[i] == '"' else "a ')' has no '('"))
+            i = m.end()
+        yield start, text[start:i]
+
+
 def words(text, line):
     """Split a line into raw tokens, gluing (expressions) to whatever touches them."""
     out, end = [], None
-    for m in TOKEN.finditer(text):
-        if text[(end or 0):m.start()].strip():
-            raise SceneError(f"line {line}: unmatched quote or bracket")
-        if out and end == m.start() and not out[-1].startswith('"') and not (m[0].startswith('"') and not out[-1].endswith((":", "="))):
-            out[-1] += m[0]
+    for start, piece in pieces(text, line):
+        if out and end == start and not out[-1].startswith('"') and not (piece.startswith('"') and not out[-1].endswith((":", "="))):
+            out[-1] += piece
         else:
-            out.append(m[0])
-        end = m.end()
-    if end is not None and text[end:].strip():
-        raise SceneError(f"line {line}: unmatched quote or bracket")
+            out.append(piece)
+        end = start + len(piece)
     return out
 
 
@@ -160,7 +187,14 @@ def value(text, env, line):
         return tuple(items)
     if text.startswith("(") and text.rstrip("s").endswith(")"):
         result = evaluate(text.rstrip("s")[1:-1], env, line)
-        return Time(float(result), True) if text.endswith("s") else result
+        if text.endswith("s"):
+            if not isinstance(result, (int, float)):
+                raise SceneError(f"line {line}: '{text}' is not a time")
+            return Time(float(result), True)
+        return result
+    call = re.match(r"^([a-z]\w*)\(.*\)$", text)
+    if call and (call[1] in ("rand", "pick") or callable(MATH.get(call[1]))):
+        return evaluate(text, env, line)               # rand(1,2) means the same as (rand(1,2))
     if NUMBER.fullmatch(text):
         return float(text)
     if text.endswith("s") and NUMBER.fullmatch(text[:-1]):
@@ -305,7 +339,10 @@ class Scene:
 
     def expand(self, source, seed=1):
         env = {"__random__": random.Random(seed)}
-        return self.run(read(source), env, 0)
+        try:
+            return self.run(read(source), env, 0)
+        except RecursionError:
+            raise SceneError("the scene is nested too deeply") from None
 
     def run(self, raws, env, depth):
         if depth > 24:
@@ -335,8 +372,15 @@ class Scene:
                 if len(rest) < 3 or rest[1] != "in":
                     raise SceneError(f"line {line}: write 'for i in 0..9 {{' or 'for c in #f00 #0f0 {{'")
                 span = re.match(r"^(.+?)\.\.(.+)$", rest[2])
-                items = (list(range(int(value(span[1], env, line)), int(value(span[2], env, line)) + 1)) if span
-                         else [value(r, env, line) for r in rest[2:]])
+                if span:
+                    low, high = (value(span[i], env, line) for i in (1, 2))
+                    if not all(isinstance(v, (int, float)) and abs(v) < 1e9 for v in (low, high)):
+                        raise SceneError(f"line {line}: a loop needs two ordinary numbers, such as 0..9")
+                    if int(high) - int(low) >= self.LIMIT:
+                        raise SceneError(f"line {line}: that loop is too long. The limit is {self.LIMIT} rounds")
+                    items = range(int(low), int(high) + 1)
+                else:
+                    items = [value(r, env, line) for r in rest[2:]]
                 free_name(rest[0], line)
                 for item in items:
                     out += self.run(raw.children, {**env, rest[0]: item}, depth + 1)

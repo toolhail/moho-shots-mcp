@@ -43,6 +43,25 @@ async def main():
                 await asyncio.sleep(1.1)
             text, images = await call("moho_inspect", path=str(Path(TEMP.name) / "ball" / "ball.moho"))
             assert "Mesh 'circle'" in text and images
+            # A stranger's project with Lua: described, never run.
+            import zipfile
+            with tempfile.TemporaryDirectory() as away, zipfile.ZipFile(Path(TEMP.name) / "ball" / "ball.moho") as z:
+                document = json.loads(z.read("Project.mohoproj"))
+                document["layers"][0].update(layer_script_path="media/x.lua", layer_script="media/x.lua")
+                other = Path(away) / "other.moho"
+                with zipfile.ZipFile(other, "w") as w:
+                    w.writestr("Project.mohoproj", json.dumps(document))
+                text, images = await call("moho_inspect", path=str(other))
+                assert "Lua" in text and not images, text
+                no = await client.call_tool("moho_render_stills", {"shot": str(other), "frames": [1]})
+                assert no.is_error and "Lua" in no.content[0].text
+            text, images = await call("moho_make_shot", shot="paint", frames=[1, 20], source="""length 1s
+rig a { bone low from 0,-0.4 to 0,0 ; bone up from 0,0 to 0,0.4 parent low turn 0s:0 0.8s:70
+ watercolor arm flex low,up quality 0.4 { limb 0,-0.4 0,0.4 0.1 0.08 blend #b63 #ea6 90 } }""")
+            assert images and json.loads(text)["problems"] == [], text
+            text, _ = await call("moho_explore", shot="lua", variations=[{"c": 0.1}, {"c": 0.3}], frame=1) if (await call("moho_make_shot", shot="lua",
+                source="length 1s\nlet c = 0.2\nscript s {\ncircle(0, 0, ${c}, {fill = {1, 0, 0, 1}})\n}"))[1] else ("", [])
+            assert json.loads(text)["problems"] == [], text
             assert "folders" in (await call("moho_library"))[0]
     print("ok")
 

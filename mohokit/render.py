@@ -1,6 +1,6 @@
 """Renders projects with Moho in the background. An open Moho window is never touched."""
+import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from .config import moho
+from .config import moho, safe_project
 
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
 
@@ -22,6 +22,7 @@ class RenderError(Exception):
 def frames(project, folder, first, last, half=False, timeout=600):
     """Render first..last to numbered PNG files in folder. Returns {frame: path}."""
     folder = Path(folder)
+    safe_project(project)
     folder.mkdir(parents=True, exist_ok=True)
     command = [str(moho()), "-r", str(project), "-f", "PNG", "-start", str(first), "-end", str(last), "-v",
                "-halfsize", "yes" if half else "no", "-o", str(folder)]
@@ -56,6 +57,7 @@ def stills(project, wanted, half=False):
 
 def movie_frames(project, folder, first, last, half, job, workers=3):
     """Render a long range as a few Moho processes side by side, reporting progress into job."""
+    safe_project(project)
     folder.mkdir(parents=True, exist_ok=True)
     total = last - first + 1
     workers = min(workers, max(1, total // 12))
@@ -63,12 +65,18 @@ def movie_frames(project, folder, first, last, half, job, workers=3):
     running = [subprocess.Popen([str(moho()), "-r", str(project), "-f", "PNG", "-start", str(a), "-end", str(b - 1), "-halfsize",
                                  "yes" if half else "no", "-o", str(folder)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, **QUIET) for a, b in zip(edges, edges[1:])]
+    moved = time.time()
     try:
         while any(p.poll() is None for p in running):
             if job["cancel"]:
                 return None
             time.sleep(0.3)
-            job["done"] = sum(1 for _ in folder.glob("*.png"))
+            done = sum(1 for _ in folder.glob("*.png"))
+            if done != job.get("done"):
+                moved = time.time()
+            elif time.time() - moved > 600:
+                raise RenderError(f"Moho has not finished a frame for ten minutes, so the render was stopped at {done} of {total}")
+            job["done"] = done
     finally:
         for p in running:
             if p.poll() is None:
@@ -101,13 +109,15 @@ def movie(numbered, fps, out, audio=()):
     """Join numbered frames into an mp4 or gif, with sound."""
     import imageio_ffmpeg
     out = Path(out)
+    first = numbered[min(numbered)]
+    pattern = str(first.parent).replace("%", "%%") + os.sep + re.sub(r"_\d{5}\.png$", "_%05d.png", first.name.replace("%", "%%"))
     command = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error", "-framerate", f"{fps:g}", "-start_number",
-               str(min(numbered)), "-i", re.sub(r"_\d{5}\.png$", "_%05d.png", str(numbered[min(numbered)]))]
+               str(min(numbered)), "-i", pattern]
     if out.suffix == ".gif":
         command += ["-vf", "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4"]
     else:
         for one in audio:
-            command += ["-i", one["path"]]
+            command += ["-protocol_whitelist", "file", "-i", one["path"]]
         if audio:
             parts = [f"[{i + 1}:a]adelay={round(one['seconds'] * 1000)}:all=1,volume={one['volume']}[a{i}]" for i, one in enumerate(audio)]
             mix = "".join(f"[a{i}]" for i in range(len(audio))) + f"amix=inputs={len(audio)}:normalize=0[out]"

@@ -1,8 +1,11 @@
 """Turns a scene into a Moho project: plain JSON inside a zip, readable by Moho 13.5 and newer."""
 import copy
 import json
+import hashlib
+import io
 import math
 import os
+import re
 import random
 import shutil
 import uuid
@@ -11,7 +14,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import fonts, lang, motion, shapes
+from . import fonts, lang, motion, paint, shapes
+from .config import local, safe_project
+from .project import SOUNDS
 from .lang import Color, Key, Node, Point, Scene, SceneError, Time, Word
 
 PX = 1 / 720                       # line widths, blurs and offsets are given in pixels of a 720p frame
@@ -26,7 +31,7 @@ LAYER = {"at", "depth", "scale", "turn", "opacity", "blur", "visible", "shear", 
          "tint", "blend", "bone", "flex", "name", "trail", "static", "mask", "cut", "hidden", "sway", "bob", "spin", "pulse",
          "shake", "fadein", "fadeout", "popin", "blink", "clip", "castshadow"}
 lang.RESERVED |= STYLE | LAYER | {"font", "size", "align", "spacing", "letters", "reveal"}
-KINDS = {"layer", "group", "rig", "switch", "particles", "image", "text", "sound", "use", "script", "note"}
+KINDS = {"layer", "group", "rig", "switch", "particles", "image", "text", "sound", "use", "script", "note", "watercolor"}
 
 
 def zero_key(ease=1, v1=0.1, v2=0.5):
@@ -149,7 +154,8 @@ class Builder:
         self.folder = Path(folder) if folder else Path(".")
         self.fps, self.size, self.end, self.back = 24.0, (1280, 720), 72, (Color((1, 1, 1, 1)), None)
         self.meta = {"prompt": "", "title": ""}
-        self.scripts, self.media, self.serial = [], {}, 0
+        self.paint = 0.0
+        self.scripts, self.media, self.paintings, self.serial = [], {}, {}, 0
         self.random = random.Random(seed)
         self.camera = None
         self.settings()
@@ -347,7 +353,12 @@ class Builder:
             if node.word in SHAPES:
                 out.append(self.loose_shape(node, rig))
             elif node.word in KINDS:
-                made = getattr(self, "make_" + node.word)(node, rig)
+                try:
+                    made = getattr(self, "make_" + node.word)(node, rig)
+                except (TypeError, AttributeError, KeyError, IndexError, ZeroDivisionError, OverflowError) as error:
+                    if os.environ.get("MOHO_SHOTS_DEBUG"):
+                        raise
+                    fail(node, f"something in this '{node.word}' does not fit together ({type(error).__name__}: {error})")
                 if made:
                     out.append(made)
             elif node.word in LAYER or node.word in ("bone", "show", "talk", "walk", "run", "wave", "idle", "jump", "nod", "point"):
@@ -397,7 +408,8 @@ class Builder:
             return self.frames(args.time(default=Time(default, True)))
         if moves:
             busy(at_keys, "at", "at")
-            at_keys = [(f, (at[0] + d[0], at[1] + d[1]), i) for f, d, i in moves]
+            # A bigger figure takes bigger steps, or its feet would slide.
+            at_keys = [(f, (at[0] + d[0] * scale[0], at[1] + d[1] * scale[1]), i) for f, d, i in moves]
         for word in ("bob", "shake"):
             if flag(word):
                 busy(at_keys, word, "at")
@@ -478,6 +490,8 @@ class Builder:
         if flag("bone"):
             bone = self.bone_id(rig, p["bone"][0][0].word(), p["bone"][0][1])
         if flag("flex"):
+            if not all(isinstance(w, str) for v in p["flex"][0][0].items for w in ([v] if isinstance(v, str) else v if isinstance(v, tuple) else [v])):
+                fail(node, "'flex' takes bone names, such as flex upper,lower")
             ids = [self.bone_id(rig, w, p["flex"][0][1]) for v in p["flex"][0][0].items for w in ([v] if isinstance(v, str) else v)]
             subset = "|".join(map(str, ids))
         trail = eff("trail", 1)
@@ -595,7 +609,7 @@ class Builder:
 
     # ---- drawing --------------------------------------------------------------------------------------------------
 
-    def outline(self, node):
+    def outline(self, node, allowed=STYLE):
         """Geometry of a shape statement. Returns (contours, index of the first style word)."""
         a, w = Args(node.args, node), node.word
         def spots():
@@ -659,8 +673,8 @@ class Builder:
                     c.closed = True
                     if c.anchors[0].into is not None:
                         c.anchors[0].into, c.anchors[-1].out = c.anchors[0].p, c.anchors[-1].p
-        if a.i < len(a.items) and not (isinstance(a.peek(), Word) and a.peek() in STYLE):
-            fail(node, f"'{w}' has something it can't use: {describe(a.peek())}. Style words are {', '.join(sorted(STYLE))}")
+        if a.i < len(a.items) and not (isinstance(a.peek(), Word) and a.peek() in allowed):
+            fail(node, f"'{w}' has something it can't use: {describe(a.peek())}. Style words are {', '.join(sorted(allowed))}")
         return made, a.i
 
     def mesh(self, nodes, rig, ready=None, dense=False):
@@ -775,7 +789,7 @@ class Builder:
         offset, grow, spin = (0.0, 0.0), 1.0, 0.0
         if "gradient" in p:
             a, has_fill = p["gradient"][0][0], True
-            kind = {"linear": 0, "radial": 1}.get(a.peek())
+            kind = {"linear": 0, "radial": 1}.get(a.peek() if isinstance(a.peek(), str) else None)
             if kind is not None:
                 a.next()
             stops = []
@@ -886,14 +900,20 @@ class Builder:
         _, layer = self.base(node, rig, "MeshLayer", name, pivot)
         return {**layer, **self.mesh_fields(), "mesh": self.mesh([], rig, ready)}
 
+    def outside(self, text, node):
+        try:
+            path = local(text)
+        except ValueError as error:
+            fail(node, str(error))
+        return path if path.is_absolute() else self.folder / path
+
     def asset(self, text, node):
         """Copy an outside file next to the project, so the project can be moved."""
-        path = Path(text).expanduser()
-        path = path if path.is_absolute() else self.folder / path
+        path = self.outside(text, node)
         if not path.is_file():
             fail(node, f"file not found: {path}")
-        name = path.name
-        while name in self.media and self.media[name] != path:
+        name, taken = path.name, {k.lower(): v for k, v in self.media.items()}
+        while taken.get(name.lower(), path) != path:
             name = "_" + name
         self.media[name] = path
         return {"relativeTo": "Project", "path": f"media/{name}"}
@@ -906,20 +926,151 @@ class Builder:
         try:
             with Image.open(self.media[Path(ref["path"]).name]) as picture:
                 w, h = picture.size
-        except OSError:
+        except (OSError, ValueError, Image.DecompressionBombError):
             fail(node, "that image can't be read")
         height = p["size"][0][0].number() if "size" in p else 1.0
+        return {**layer, **self.picture_fields(ref, height * w / h, height)}
+
+    def picture_fields(self, ref, width, height):
         box = {"top": 0, "left": 0, "right": 0, "bottom": 0}
-        return {**layer, "image_fileref": ref, "image_path": ref["path"], "psd_layer": 0, "psd_layerid": -2, "quality_level": 1,
+        return {"image_fileref": ref, "image_path": ref["path"], "psd_layer": 0, "psd_layerid": -2, "quality_level": 1,
                 "interpreted_fps": -1.0, "avi_alpha": False, "movie_looping": False, "reverse_movie": False, "persist_first_frame": False,
                 "persist_last_frame": False, "toon_effect": False, "toon_min_edge_threshold": 216, "toon_max_edge_threshold": 220,
                 "toon_gray_threshold": 96, "toon_black_threshold": 32, "toon_saturation": 60, "toon_lightness": 0, "toon_quantize": 6,
-                "sampling_mode": 1, "premultiplied_movie": False, "psd_layer_bounds": box, "width": height * w / h, "height": float(height),
+                "sampling_mode": 1, "premultiplied_movie": False, "psd_layer_bounds": box, "width": float(width), "height": float(height),
                 "image_cropped": False, "image_cropping_min": xyz((0, 0, 0)), "image_cropping_max": xyz((1, 1, 0))}
+
+    WASH = {"fill", "blend", "soft", "strength", "edge", "grain", "flow", "ragged", "inside", "dry"}
+
+    def make_watercolor(self, node, rig):
+        """Shapes painted as a watercolor picture. With 'flex' a hidden mesh lets the bones bend it."""
+        name, start = self.default_name(node, "watercolor")
+        extra = {"quality", "defocus", "mesh"}
+        p, layer = self.base(node, rig, "ImageLayer", name, extra=extra, start=start)
+        jobs, queue = [], list(node.children)
+        while queue:
+            c = queue.pop(0)
+            if c.word == "group" and (not c.args or c.args[0] == "name" and len(c.args) == 2):
+                queue[:0] = c.children             # a def used inside the painting
+            elif c.word in SHAPES:
+                jobs.append((c, *self.outline(c, self.WASH)))
+            elif c.word not in LAYER | extra:
+                fail(c, f"'watercolor' holds shapes and defs made of shapes, not '{c.word}'. Place and turn the whole watercolor instead")
+        if not jobs:
+            fail(node, "'watercolor' needs shapes in its block")
+        number = lambda word, default: p[word][0][0].number() if word in p else default
+        quality, defocus = number("quality", 1.0), number("defocus", 0.0)
+        if not 0.1 <= quality <= 4 or not 0 <= defocus <= 60:
+            fail(node, "quality goes from 0.1 to 4 and defocus from 0 to 60")
+        washes, spread = [], 0.0
+        for c, contours, at in jobs:
+            q = self.attributes(c, self.WASH, at)
+            get = lambda word, default: q[word][0][0].number() if word in q else default
+            if "blend" in q:
+                a, colors = q["blend"][0][0], []
+                while a and as_color(a.peek()):
+                    colors.append(a.color())
+                if len(colors) < 2:
+                    fail(c, "'blend' needs two or more colours and an angle, such as blend #fa8 #63a 90")
+                angle = a.number(default=90.0)
+            else:
+                colors, angle = [q["fill"][0][0].color() if "fill" in q else Color((0.5, 0.5, 0.5, 1))], 90.0
+            wash = dict(colors=[tuple(v) for v in colors], angle=angle, soft=get("soft", 2.0), strength=get("strength", 1.0), edge=get("edge", 0.35),
+                        grain=get("grain", 0.3), flow=get("flow", 0.5), wobble=get("ragged", 7.0), inside="inside" in q, dry=get("dry", 0.0))
+            if not 0 <= wash["soft"] <= 200:
+                fail(c, "soft goes from 0 to 200")
+            washes.append((contours, wash))
+            if not wash["inside"]:
+                spread = max(spread, wash["soft"] * 3 + wash["wobble"])
+        boxes = [shapes.bounds(k) for (_, k, _), (_, w) in zip(jobs, washes) if not w["inside"]] or [shapes.bounds(jobs[0][1])]
+        # The picture is centred on 0,0, so its layer needs no offset of its own and bones line up.
+        pad = (spread + defocus * 4.5) / 540 + 0.01
+        half = [max(max(abs(b[i]), abs(b[i + 2])) for b in boxes) + pad for i in (0, 1)]
+        x0, y0, x1, y1 = min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad, max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+        if not max(x1 - x0, y1 - y0) <= 20:
+            fail(node, "a watercolor can be at most 20 units wide")
+        # Megapixels of paint, so a scene can't keep the computer busy for hours.
+        scale = min(paint.SCALE * quality, paint.LIMIT / max(x1 - x0, y1 - y0))
+        self.paint += sum((b[2] - b[0] + 0.1) * (b[3] - b[1] + 0.1) for b in (shapes.bounds(k) for _, k, _ in jobs)) * scale * scale / 1e6
+        if self.paint > 400:
+            fail(node, "that is too much painting for one scene. Use a lower 'quality', smaller areas or fewer shapes")
+        recipe = repr((quality, defocus, (x0, y0, x1, y1), [([paint.flatten(k) for k in c], sorted(w.items())) for c, w in washes], node.word, "v1"))
+        key = hashlib.sha256(recipe.encode()).hexdigest()[:16]
+        file = file_name(name) + f"_{key}.png"
+        if file not in self.paintings:
+            sheet = None
+            old = self.folder / "media" / file
+            if old.is_file():
+                data = old.read_bytes()
+            else:
+                sheet = paint.Sheet((x0, y0, x1, y1), quality, int(key[:8], 16))
+                for contours, wash in washes:
+                    sheet.wash(contours, **wash)
+                store = io.BytesIO()
+                sheet.image(defocus).save(store, "PNG", compress_level=3)
+                data = store.getvalue()
+            self.paintings[file] = data
+        middle = ((x0 + x1) / 2, (y0 + y1) / 2)
+        ref = {"relativeTo": "Project", "path": f"media/{file}"}
+        picture = self.picture_fields(ref, x1 - x0, y1 - y0)
+        if not ("flex" in p or "mesh" in p):
+            # Offset the picture inside a group, which carries every property the scene gave this layer.
+            _, inner = self.base(Node("watercolor", [Word("at"), middle], node.line), rig, "ImageLayer", name)
+            layer["type"] = "GroupLayer"
+            return {**layer, **self.group_fields(), "layers": [{**inner, **picture}]}
+        with Image.open(io.BytesIO(self.paintings[file])) as im:
+            import numpy
+            alpha = numpy.asarray(im.getchannel("A")) > 6
+        step = number("mesh", 0.06)
+        if not step > 0 or (x1 - x0) * (y1 - y0) / step ** 2 > 40000:
+            fail(node, "that mesh is too fine; use a larger 'mesh' step")
+        points, triangles = paint.grid(alpha, (x0, y0, x1, y1), step)
+        if len(points) > 4000:
+            fail(node, "that mesh is too fine; use a larger 'mesh' step")
+        _, warp = self.base(Node("watercolor", [Word("name"), Word(name + "_warp")], node.line), rig, "MeshLayer", name + "_warp")
+        warp.update(flexi_bone_subset=layer["flexi_bone_subset"], edit_only=True, render_only=True)
+        warp = {**warp, **self.mesh_fields(), "mesh": self.warp_mesh(points, triangles)}
+        _, inner = self.base(Node("watercolor", [Word("at"), middle], node.line), rig, "ImageLayer", name)
+        inner.update(parent_bone=-3, distortion_layer_uuid=warp["uuid"])
+        layer.update(type="GroupLayer", flexi_bone_subset="")
+        return {**layer, **self.group_fields(), "layers": [warp, {**inner, **picture}]}
+
+    def warp_mesh(self, places, triangles):
+        """Points and three-sided shapes in the form Moho uses to warp images."""
+        edges, curves, made, uses = {}, [], [], [[] for _ in places]
+        for tri in triangles:
+            for a, b in zip(tri, tri[1:] + tri[:1]):
+                pair = (min(a, b), max(a, b))
+                if pair not in edges:
+                    edges[pair] = len(curves)
+                    for i, q in enumerate(pair):
+                        uses[q].append({"curve": len(curves), "curve_points": i})
+                    curves.append({"type": "Curve", "num_points": 2, "closed": False, "profile_layer_uuid": "", "profile_curve_id": -1,
+                                   "profile_repeat": 16, "points": [{"point": q, "segments_on": True, "smoothness": channel("Val", 0.0),
+                                   "weight_in": channel("Val", 1.0), "weight_out": channel("Val", 1.0), "offset_in": channel("Val", 0.0),
+                                   "offset_out": channel("Val", 0.0)} for q in pair],
+                                   "start_percent": channel("Val", -0.1), "end_percent": channel("Val", 1.1)})
+        plain = Node("shape", [], 0)
+        look = None
+        for tri in triangles:
+            ids = [edges[min(a, b), max(a, b)] for a, b in zip(tri, tri[1:] + tri[:1])]
+            parts = {"curve": ids, "segment": [0, 0, 0], "flag": [0, 0, 0]}
+            if look is None:
+                look = self.style(plain, {}, [shapes.polygon([places[i] for i in tri])], parts, 0)
+            made.append({**look, "id": len(made), "edges": parts})
+        points = [{"type": "Point", "position": channel("Vec2", xy(q)), "width": channel("Val", 1.0), "parent": -2, "selected": False,
+                   "colored": False, "color": channel("Color", rgba((1, 1, 1, 1))), "color_strength": channel("Val", 1.0), "curves": u}
+                  for q, u in zip(places, uses)]
+        return {"type": "Mesh", "curve_interpretation": 1, "next_shape_id": len(made), "anim_shape_order": False,
+                "shape_order": channel("String", "|".join(str(i) for i in range(len(made)))), "points": points, "curves": curves,
+                "shapes": made, "groups": []}
 
     def make_sound(self, node, rig):
         if not node.args or not isinstance(node.args[0], str):
             fail(node, "'sound' needs a file path in quotes")
+        self.outside(node.args[0], node)
+        if Path(node.args[0]).suffix.lower() not in SOUNDS:
+            fail(node, f"'sound' takes {', '.join(sorted(SOUNDS))} files")
         p, layer = self.base(node, rig, "AudioLayer", Path(node.args[0]).stem, extra={"start", "volume"}, start=1)
         ref = self.asset(node.args[0], node)
         start = self.frame(p["start"][0][0].time()) if "start" in p else 1
@@ -1093,13 +1244,14 @@ class Builder:
         from .project import read_project, repath
         if not node.args or not isinstance(node.args[0], str):
             fail(node, "'use' needs a .moho file in quotes, then a layer name if you want just one")
-        path = Path(node.args[0]).expanduser()
-        path = path if path.is_absolute() else self.folder / path
+        path = self.outside(node.args[0], node)
         start, wanted = 1, None
         if len(node.args) > 1 and isinstance(node.args[1], str) and node.args[1] not in LAYER:
             wanted, start = str(node.args[1]), 2
         try:
-            layers = read_project(path)["layers"]
+            document = read_project(path)
+            safe_project(path, document)
+            layers = document["layers"]
         except (OSError, ValueError) as error:
             fail(node, f"can't open {path}: {error}")
         if wanted:
@@ -1125,7 +1277,7 @@ class Builder:
             fail(node, "Lua scripts are switched off on this computer (MOHO_SHOTS_LUA=0)")
         name, start = self.default_name(node, "script")
         layer = self.with_mesh(Node("script", node.args[start:], node.line), rig, name, [])
-        file = "".join(c if c.isalnum() else "_" for c in name) + f"_{len(self.scripts)}.lua"
+        file = file_name(name) + f"_{len(self.scripts)}.lua"
         self.scripts.append((file, node.block))
         ref = {"relativeTo": "Project", "path": f"media/{file}"}
         return {**layer, "layer_script_fileref": ref, "layer_script_path": ref["path"], "layer_script": ref["path"]}
@@ -1135,23 +1287,39 @@ class Builder:
     def save(self, path):
         document = self.build()
         path = Path(path)
+        try:
+            text = json.dumps(document, separators=(",", ":"), allow_nan=False)
+        except ValueError:
+            raise SceneError("a number in the scene is endless or undefined. Look for a division by almost zero or a huge exp()") from None
         path.parent.mkdir(parents=True, exist_ok=True)
         media = path.parent / "media"
-        if self.media or self.scripts:
+        if self.media or self.scripts or self.paintings:
             media.mkdir(exist_ok=True)
         for old in media.glob("*.lua.log"):
             old.unlink()
         for name, source in self.media.items():
             if source.resolve() != (media / name).resolve():
                 shutil.copyfile(source, media / name)
+        for name, data in self.paintings.items():
+            if not (media / name).is_file():
+                (media / name).write_bytes(data)
+        if len(list(path.parent.glob("*.moho"))) <= 1:
+            # Paintings of earlier versions, unless another project here may still use them.
+            for old in media.glob("*.png"):
+                if re.fullmatch(r"[A-Za-z0-9_]{1,40}_[0-9a-f]{16}\.png", old.name) and old.name not in self.paintings and old.name not in self.media:
+                    old.unlink()
         for name, body in self.scripts:
             if "function LayerScript" not in body:
                 helpers = (Path(__file__).parent / "helpers.lua").read_text(encoding="utf-8")
                 body = f'_log = "media/{name}.log"\n{helpers}\nfunction Frame(moho)\n{body}\nend\n'
             (media / name).write_text(body, encoding="utf-8")
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as out:
-            out.writestr("Project.mohoproj", json.dumps(document, separators=(",", ":")))
+            out.writestr("Project.mohoproj", text)
         return document
+
+
+def file_name(name):
+    return "".join(c if c.isascii() and c.isalnum() else "_" for c in name)[:40]
 
 
 def _size(self, want="a size", default=None):

@@ -15,7 +15,8 @@ SAME = [s.split() for s in (
     "logo title text type typography words kinetic intro lettering brand", "chart graph infographic explainer diagram data icon",
     "camera parallax pan zoom dolly multiplane depth", "rig bones skeleton arm leg joint bend",
     "morph transform turn into shape liquid blob squash stretch", "water sea ocean wave river underwater bubbles boat",
-    "neon glow light lighting shadow shade mood", "sketch pencil handdrawn boil crayon texture paper cutout ink",
+    "neon glow light lighting shadow shade mood", "watercolor watercolour paint painted painting storybook", "heavy big fat weight monster beast troll bear giant elephant tail",
+    "sketch pencil handdrawn boil crayon texture paper cutout ink",
     "script code generative procedural pattern spiral math wave", "loop seamless gif sticker emoji", "machine robot gear mechanical factory")]
 STOP = set("a an the of on in at to and or with for from by is it its that this into over my me i want make create some very no like".split())
 

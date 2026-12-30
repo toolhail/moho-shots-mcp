@@ -26,6 +26,18 @@ Paint: `fill #f80` or `fill none`, `line #000 3`, `gradient linear #a #b angle` 
 `sketchy 2`, `crayon 4`, `halo #ff0 6 10`, `picture "paper.png"`, `wobble 0.004` (hand-drawn boil), `caps flat`.
 `fill 0s:#f00 1s:#00f` animates. `morph 1s box 0,0 0.3,0.3` then `morph 2s start` turns one shape into another with as many points.
 
+## Watercolor
+```
+watercolor leaf at 0.5,0 defocus 6 {                          // defocus blurs it like a camera; quality 0.5 paints faster
+  blob -0.4,0 0,0.3 0.4,0 0,-0.3 blend #2f6b4f #a8b84a 60 edge 0.15 soft 3
+  ellipse 0.1,0 0.2,0.1 fill #1c4a55 strength 0.5 soft 20 inside
+}
+```
+Closed shapes become washes of paint on one transparent picture: pigment grain, darker drying edges, soft bleeds, no hard lines.
+Per wash: `fill` or `blend` (2+ colours and an angle), `strength 0-1`, `soft 3` (bleed), `edge 0.35` (dark rim), `grain 0.3`, `flow 0.5`
+(uneven pigment), `ragged 7` (uneven outline), `dry 0.3` (paper shows through), `inside` (only on the first wash). Paint does not animate.
+Move the whole watercolor, or bend it with bones: `flex upper,lower mesh 0.05`. Use `quality 0.5` for blurred backgrounds.
+
 ## Layers
 A bare shape is its own layer, turning and scaling around its centre. `layer name { shapes }` keeps shapes together,
 `group name { layers }` nests anything. Both pivot on 0,0 of their contents unless `pivot x,y` says otherwise.
@@ -55,6 +67,8 @@ rig hero at 0,-0.5 scale 1 {
 ```
 More for bones: `shift` keys (moves it), `stretch`, `limits -40 90`, `follow otherbone 0.5`, `target bone`, `strength 0.1`.
 Performances need bones named hip, spine, head, arm_l, fore_l, thigh_l, shin_l, foot_l and the same with _r, on a figure facing right:
+`lumber 1.4s from 1s travel stride 0.6` is a heavy walk with planted feet: it winds up, sinks on every step, and bones named belly, neck,
+head, jaw, tail1.., ear1.., scarf1.. (each the child of the one before) follow through. Needs hip, thigh, shin and foot bones, ground at 0.
 `walk 1s` `run 0.6s` (add `travel` to move forward) `wave` `point` `nod` `jump` `idle`. All take `from 1s to 3s`; wave and point take `left`.
 Use `flip x` on the outside group to face left.
 
@@ -87,4 +101,4 @@ def lamp glow=#ffd high=0.5 { ... children ... }      // then: lamp glow=#f00 at
 seed 4                              // another random arrangement
 ```
 Arithmetic always goes in brackets and needs no spaces around it: `(i*0.2),0.5` or `(i*0.3)s`. In text and names, `{i}` inserts a value.
-A def's names can't be attribute words such as size, line, fill, at or scale.
+Top-level values are not visible inside a def, so pass them in. A def's names can't be attribute words such as size, line, fill, at or scale.

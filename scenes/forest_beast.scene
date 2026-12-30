@@ -1,0 +1,122 @@
+prompt "A big heavy forest beast with a thick tail plods through a watercolor forest, with a blurred waterfall behind it. The camera travels along."
+length 8s
+let fur = #c4703a
+let light = #eaa75c
+let dusk = #4a3560
+camera { at 0s:0.0000,0.015 0.5s:0.0000,0.015 1s:0.0000,0.015 1.5s:0.0004,0.015 2s:0.0804,0.015 2.5s:0.2999,0.015 3s:0.5344,0.015 3.5s:0.7690,0.015 4s:1.0035,0.015 4.5s:1.2380,0.015 5s:1.4725,0.015 5.5s:1.7071,0.015 6s:1.9416,0.015 6.5s:2.1761,0.015 7s:2.4106,0.015 7.5s:2.6452,0.015 8s:2.8797,0.015 ; zoom 0s:1.04 8s:1 }
+
+// Paper and sky
+watercolor sky static quality 0.5 { box 0,0 3.9,2.3 blend #7fa596 #cfdcae #f7ecc0 80 flow 0.9 edge 0 ; ellipse 0.35,0.35 0.8,0.6 fill #fff6d2 strength 0.8 soft 170 inside }
+// Far trees in the mist
+watercolor farwood depth -9 defocus 13 quality 0.45 {
+  for i in 0..12 { let x = (-2.1+i*0.4+rand(-0.1,0.1)) ; let w = rand(0.04,0.08) ; blob (x-w*1.4),-0.7 (x-w),0 (x-w*0.8),1.3 (x+w*0.8),1.3 (x+w),0 (x+w*1.5),-0.7 blend #8fb0a0 #a9c4ac 90 strength (rand(0.5,0.8)) flow 0.8 }
+  for i in 0..9 { blob (-2.2+i*0.5),-0.75 (-2.15+i*0.5),(rand(-0.35,-0.15)) (-1.85+i*0.5),(rand(-0.25,-0.05)) (-1.6+i*0.5),-0.75 fill #93b59a strength 0.7 flow 0.8 }
+}
+// Cliff and waterfall
+group falls depth -5 {
+  watercolor cliff defocus 9 quality 0.5 {
+    blob 0.1,-0.7 0.3,-0.2 0.45,0.25 0.7,0.62 1.0,0.72 1.4,0.7 1.8,0.8 2.4,0.95 2.9,0.8 2.9,-0.7 blend #3f6160 #6f9187 #a3b893 90 flow 1
+    blob 0.55,-0.7 0.6,-0.1 0.8,0.3 0.92,0.5 0.93,-0.1 0.88,-0.7 fill #2f4a55 strength 0.6 soft 24 inside
+    blob 1.4,0.55 1.5,0.1 1.48,-0.7 1.9,-0.7 1.85,0 1.7,0.4 fill #2f4a55 strength 0.55 soft 24 inside
+    for i in 0..5 { blob (0.55+i*0.4),(0.62+rand(0,0.1)) (0.65+i*0.4),(0.8+rand(0,0.1)) (0.95+i*0.4),(0.78+rand(0,0.1)) (1.0+i*0.4),(0.6+rand(0,0.1)) fill #6d9160 strength 0.85 flow 1 }
+  }
+  watercolor sheet defocus 7 quality 0.6 {
+    blob 0.98,1.15 0.97,0.6 0.95,0.2 0.88,-0.62 1.48,-0.62 1.4,0.2 1.35,0.6 1.34,1.15 blend #ffffff #dcecea #f6fbf4 90 flow 0.7 edge 0 strength 0.92
+    for i in 0..8 { limb (1.0+i*0.042),1.05 (0.97+i*0.05),-0.6 0.006 0.014 fill #8fb8bd strength (rand(0.25,0.55)) soft 8 inside }
+  }
+  group streams blur 3 {
+    particles water at 1.15,0.85 { count 150; life 1.7s; area 0.3,0.03; speed 0.45 0.08; direction -90 5; gravity 0.6; limb 0,0.07 0,-0.07 0.006 0.013 fill #ffffff soft 5 opacity 0s:0 0.2s:0.85 1.4s:0.7 1.7s:0 }
+    particles shadows at 1.15,0.85 { count 46; life 1.7s; area 0.28,0.03; speed 0.42 0.08; direction -90 5; gravity 0.6; limb 0,0.08 0,-0.08 0.005 0.012 fill #86b3bb soft 6 opacity 0s:0 0.3s:0.55 1.4s:0.4 1.7s:0 }
+  }
+  particles mist at 1.18,-0.52 { count 34; life 3s; area 0.6,0.05; speed 0.09 0.05; direction 90 110; circle 0,0 0.12 fill #ffffff soft 60 scale 0s:0.5 3s:1.7 opacity 0s:0 0.7s:0.42 3s:0 }
+}
+// Middle trees and bushes
+watercolor midwood depth -2.6 defocus 7 quality 0.6 {
+  for x in -1.75 -1.05 0.62 1.9 2.55 3.1 { let w = rand(0.09,0.14) ; let b = rand(-0.06,0.06)
+    blob (x-w*1.9),-0.72 (x-w*1.05),-0.45 (x-w*0.8+b),0.2 (x-w*0.8),1.25 (x+w*0.8),1.25 (x+w*0.75+b),0.2 (x+w*1.1),-0.45 (x+w*2),-0.72 blend #4b4a4c #7b6a58 #8f8a68 90 flow 1
+    blob (x+w*0.1+b),1.2 (x+w*0.7+b),0.2 (x+w*1.9),-0.72 (x+w*0.4),-0.72 fill #35334f strength 0.4 soft 18
+  }
+  for i in 0..13 { let x = (-2.3+i*0.45+rand(-0.08,0.08)) ; let h = rand(0.14,0.3)
+    blob (x-0.3),-0.76 (x-0.26),(-0.7+h*0.6) (x-0.08),(-0.66+h) (x+0.12),(-0.68+h*0.9) (x+0.28),(-0.7+h*0.5) (x+0.3),-0.76 blend #3f6a55 #86a35c 90 flow 1 strength 0.92 }
+}
+watercolor canopy depth -2.6 defocus 9 quality 0.5 { for i in 0..15 { let x = (-2.3+i*0.37) ; blob (x-0.32),1.3 (x-0.26),(rand(0.8,0.95)) (x-0.02),(rand(0.7,0.88)) (x+0.26),(rand(0.8,0.95)) (x+0.32),1.3 blend #7f9c55 #4f7a58 90 strength 0.85 flow 1 } }
+poly 0.1,1.2 0.6,1.2 0,-0.9 -1.1,-0.9 fill #fff3c02e soft 70 depth -4 name ray
+poly 1.1,1.2 1.35,1.2 0.8,-0.9 0.2,-0.9 fill #fff3c026 soft 60 depth -4 name ray2
+// The path
+watercolor path defocus 1.5 quality 0.7 {
+  blob -2.4,-0.66 -1.2,-0.63 0,-0.66 1.4,-0.62 2.8,-0.66 4.2,-0.63 5.6,-0.66 5.6,-1.25 -2.4,-1.25 blend #3e5a48 #7f8d55 #b3b26c 90 flow 1 soft 6
+  blob -2.4,-0.76 -0.8,-0.74 1,-0.77 3,-0.74 5.6,-0.76 5.6,-0.87 3,-0.89 1,-0.86 -0.8,-0.89 -2.4,-0.86 fill #dcc48f strength 0.75 soft 16 flow 1 inside
+  for i in 0..26 { ellipse (-2.2+i*0.29),(rand(-0.88,-0.76)) (rand(0.02,0.07)),(rand(0.008,0.016)) fill #7a6a58 strength (rand(0.2,0.45)) soft 5 inside }
+}
+watercolor backgrass defocus 2.5 quality 0.7 { for i in 0..190 { let x = (-2.2+i*0.04+rand(-0.03,0.03)) ; let h = (rand(0.04,0.1)+0.07*max(0,sin(i*37))) ; let b = rand(-0.045,0.045) ; blob (x-0.009),-0.72! (x-0.006+b*0.3),(-0.7+h*0.5) (x+b),(-0.7+h)! (x+0.007+b*0.3),(-0.7+h*0.5) (x+0.009),-0.72! blend #6f8a50 #a9b866 90 ragged 2 edge 0.1 strength 0.85 } }
+for n in 0..8 { let x = (-0.5+0.29+1.05*0.443*max(0.09,(0.7*(n+1)-0.525))) ; particles puff{n} at x,-0.79 { count 7; life 1s; area 0.2,0.01; burst (1.7+n*0.7)s; speed 0.16 0.08; direction 90 150; drag 1; circle 0,0 0.045 fill #e8d9ae soft 16 scale 0s:0.5 1s:1.6 opacity 0s:0.75 1s:0 } }
+rig beast at -0.5,-0.8 scale 1.05 {
+  bone ground from 0.05,0 to 0.15,0
+  bone hip from 0.02,0.42 to 0.04,0.56
+  bone belly from 0.12,0.44 to 0.3,0.42 parent hip
+  bone spine from 0.04,0.58 to 0.1,0.8 parent hip
+  bone neck from 0.1,0.8 to 0.2,0.95 parent spine
+  bone head from 0.2,0.95 to 0.5,0.93 parent neck
+  bone jaw from 0.3,0.92 to 0.52,0.88 parent head
+  bone ear1 from 0.17,1.12 to 0.08,1.17 parent head
+  bone ear2 from 0.08,1.17 to 0.0,1.16 parent ear1
+  bone tail1 from -0.2,0.4 to -0.4,0.35 parent hip
+  bone tail2 from -0.4,0.35 to -0.6,0.33 parent tail1
+  bone tail3 from -0.6,0.33 to -0.8,0.36 parent tail2
+  bone tail4 from -0.8,0.36 to -0.98,0.44 parent tail3
+  bone scarf1 from 0.06,0.88 to -0.05,0.81 parent spine
+  bone scarf2 from -0.05,0.81 to -0.14,0.7 parent scarf1
+  bone scarf3 from -0.14,0.7 to -0.21,0.56 parent scarf2
+  bone thigh_l from 0.12,0.42 to 0.15,0.24 parent hip
+  bone shin_l from 0.15,0.24 to 0.12,0.075 parent thigh_l
+  bone foot_l from 0.12,0.075 to 0.29,0.03 parent shin_l
+  bone thigh_r from -0.02,0.42 to 0.01,0.24 parent hip
+  bone shin_r from 0.01,0.24 to -0.02,0.075 parent thigh_r
+  bone foot_r from -0.02,0.075 to 0.15,0.03 parent shin_r
+  bone arm_l from 0.22,0.72 to 0.24,0.56 parent spine
+  bone fore_l from 0.24,0.56 to 0.32,0.43 parent arm_l
+  bone arm_r from 0.08,0.73 to 0.07,0.55 parent spine
+  bone fore_r from 0.07,0.55 to 0.14,0.4 parent arm_r
+  lumber 1.4s from 1s travel stride 0.62
+  def leg x=0 top=#b0632f low=#7d3f38 dusk=#4a3560 {
+    blob (x-0.13),0.44 (x-0.12),0.3 (x-0.09),0.2 (x-0.09),0.1 (x-0.1),0.03 (x-0.02),0 (x+0.1),0 (x+0.19),0.02 (x+0.18),0.08 (x+0.1),0.115 (x+0.09),0.2 (x+0.13),0.32 (x+0.13),0.45 (x+0.02),0.52 blend low top 90 edge 0.12 soft 3
+    blob (x+0.02),0.5 (x+0.12),0.42 (x+0.1),0.2 (x+0.04),0.1 (x+0.03),0.3 fill dusk strength 0.22 soft 22 inside
+    for i in 0..2 { ellipse (x+0.09+i*0.045),0.028 0.016,0.02 fill #f3e2c4 strength 0.85 soft 2 edge 0.3 ragged 2 inside }
+  }
+  ellipse 0.02,0.005 0.5,0.035 fill #2c3a3a90 soft 26 bone ground name shadow
+  watercolor farleg flex thigh_l,shin_l,foot_l mesh 0.045 { leg x=0.12 top=#7e4a48 low=#553548 }
+  watercolor fararm flex arm_l,fore_l mesh 0.045 { limb 0.22,0.71 0.24,0.56 0.07 0.05 blend #75444a #8a5048 90 edge 0.1 soft 3 ; limb 0.24,0.56 0.32,0.43 0.05 0.055 blend #6b4048 #75444a 90 edge 0.1 soft 3 }
+  watercolor body flex hip,belly,spine,neck,tail1,tail2,tail3,tail4 mesh 0.055 {
+    blob 0.3,0.9 0.35,0.74 0.45,0.5 0.36,0.31 0.08,0.25 -0.18,0.27 -0.42,0.24 -0.7,0.25 -0.9,0.34 -1.02,0.47 -0.92,0.47 -0.72,0.41 -0.44,0.46 -0.28,0.66 -0.14,0.86 0.02,1 0.2,1.04 blend #a3503a fur light 60 soft 3 edge 0.14 flow 0.7
+    blob 0.34,0.84 0.44,0.5 0.36,0.33 0.18,0.29 0.14,0.45 0.18,0.68 fill #fbe6bd strength 0.75 soft 26 inside
+    blob -0.95,0.3 -0.6,0.22 -0.2,0.25 0.1,0.24 0.3,0.3 0.1,0.34 -0.2,0.34 -0.6,0.3 fill dusk strength 0.42 soft 24 inside
+    blob -0.02,1.02 -0.16,0.86 -0.3,0.66 -0.46,0.47 -0.75,0.42 -0.74,0.38 -0.42,0.4 -0.2,0.62 -0.04,0.86 fill #5b7f78 strength 0.6 soft 16 flow 1 inside
+    for i in 0..4 { ellipse (-0.1-i*0.085),(0.74-i*0.085) (0.035-i*0.004),(0.026-i*0.003) 50 fill #3d5f66 strength 0.45 soft 6 inside }
+  }
+  watercolor nearleg flex thigh_r,shin_r,foot_r mesh 0.045 { leg x=-0.02 top=#cb7a42 low=#8a4338 }
+  watercolor head bone head {
+    blob 0.03,0.98 0.08,1.12 0.22,1.2 0.36,1.16 0.45,1.08 0.58,1.06 0.65,0.99 0.63,0.91 0.5,0.86 0.32,0.83 0.14,0.84 blend #b9613a #dc8f4e light 80 soft 3 edge 0.12 flow 0.7
+    blob 0.62,0.94 0.5,0.86 0.3,0.83 0.3,0.9 0.46,0.93 fill #fbe6bd strength 0.8 soft 14 inside
+    blob 0.05,1.05 0.12,1.17 0.28,1.21 0.26,1.15 0.12,1.06 fill #5b7f78 strength 0.6 soft 16 inside
+    ellipse 0.3,0.97 0.055,0.042 fill #e2553f strength 0.6 soft 14 inside
+    ellipse 0.6,1.02 0.034,0.024 -15 fill #4b2b3c soft 4 ragged 2 inside
+    limb 0.63,0.925 0.47,0.9 0.005 0.004 fill #7d3f38 strength 0.55 soft 3 ragged 3 inside
+    limb 0.47,0.9 0.42,0.925 0.004 0.003 fill #7d3f38 strength 0.5 soft 3 ragged 2 inside
+    blob 0.36,1.1 0.4,1.115 0.44,1.09 0.4,1.1 fill #7d3f38 strength 0.5 soft 3 ragged 2 inside
+  }
+  group eye bone head { ellipse 0.385,1.045 0.021,0.028 fill #2b1a2a soft 1.5 blink 2.7s ; circle 0.392,1.057 0.007 fill #fff soft 1 blink 2.7s }
+  watercolor ear flex ear1,ear2 mesh 0.03 { blob 0.2,1.1 0.18,1.16 0.08,1.21 -0.03,1.17 0.06,1.12 blend #8a4338 #cb7a42 0 soft 3 edge 0.12 }
+  watercolor scarf flex scarf1,scarf2,scarf3 mesh 0.04 { blob 0.09,0.9 0.07,0.83 0.01,0.77 -0.05,0.67 -0.1,0.55 -0.15,0.44! -0.19,0.49 -0.25,0.47! -0.22,0.64 -0.13,0.79 -0.03,0.89 blend #b7332c #ee6a3c 20 soft 3 edge 0.15 flow 0.8 ; blob 0.03,0.84 -0.07,0.72 -0.15,0.54 -0.12,0.52 -0.04,0.7 fill dusk strength 0.3 soft 9 inside ; blob -0.03,0.87 -0.16,0.72 -0.23,0.54 -0.2,0.54 -0.13,0.7 fill #ffb27a strength 0.4 soft 10 inside }
+  watercolor collar flex spine,neck mesh 0.05 { blob 0.0,0.93 0.12,0.89 0.26,0.83 0.37,0.8 0.38,0.74 0.24,0.75 0.08,0.8 -0.02,0.86 blend #b7332c #f07a45 60 soft 3 edge 0.15 flow 0.8 ; blob 0,0.86 0.12,0.79 0.36,0.74 0.24,0.77 0.1,0.83 fill dusk strength 0.35 soft 10 inside }
+  watercolor nearm flex arm_r,fore_r mesh 0.045 {
+    blob 0.0,0.76 -0.01,0.64 0.01,0.52 0.06,0.44 0.09,0.36 0.16,0.33 0.2,0.38 0.19,0.44 0.14,0.54 0.15,0.66 0.14,0.77 0.07,0.81 blend #8a4338 #cf7f45 90 soft 4 edge 0.1
+    blob 0.02,0.72 0,0.56 0.07,0.42 0.08,0.55 0.06,0.72 fill dusk strength 0.25 soft 16 inside
+  }
+}
+watercolor frontgrass quality 0.8 defocus 3 { for i in 0..150 { let x = (-2.2+i*0.052+rand(-0.04,0.04)) ; let h = (rand(0.06,0.14)+0.12*max(0,sin(i*31))) ; let b = rand(-0.07,0.07) ; blob (x-0.013),-1.1! (x-0.008+b*0.3),(-1.04+h*0.5) (x+b),(-1.04+h)! (x+0.01+b*0.3),(-1.04+h*0.5) (x+0.013),-1.1! blend #35564a #7f9c50 90 ragged 2 edge 0.1 } }
+// Close leaves slide past fastest
+watercolor near depth 0.75 defocus 15 quality 0.5 {
+  for x in -1.9 0.9 2.5 4.4 6.2 { for k in 0..6 { let a = (-1.1+k*0.37+rand(-0.1,0.1)) ; blob x,-1.5 (x+0.3*sin(a)-0.05),(-1.5+0.3*cos(a)) (x+rand(0.5,0.68)*sin(a)),(-1.5+rand(0.5,0.66)*cos(a)) (x+0.3*sin(a)+0.05),(-1.5+0.3*cos(a)) blend #20383c #3f6a50 90 strength 0.95 } }
+}
+particles pollen at 1.5,0.1 { count 34; life 6s; area 7,1.6; speed 0.05 0.03; direction 20 200; circle 0,0 0.008 fill #fff8d6 soft 5 opacity 0s:0 2s:0.8 6s:0 }
+watercolor grainpaper static quality 0.7 blend multiply opacity 0.55 { box 0,0 3.9,2.3 fill #efe6d2 grain 1.1 flow 0.5 edge 0 }

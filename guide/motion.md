@@ -9,4 +9,6 @@
 - Fast objects: 2 to 4 frames across the screen, plus `trail`.
 - Camera: one idea per shot. Slow push `zoom 1 to 1.08`, follow with `linear` keys, or parallax with `depth`. Extend backgrounds past the frame.
 - Check two neighbouring frames for jumps, and the first and last for loops.
+- Weight: long steps, a fast drop after contact, a slow push up. The body sinks before it starts (wind-up), soft parts arrive late and swing past.
+  `lumber` does all of that. Follow it with camera keys that start a little after the body does.
 - Titles: readable for at least two seconds after the last letter lands.

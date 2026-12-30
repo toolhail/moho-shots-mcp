@@ -13,6 +13,10 @@ take 2 to 5 seconds. Then keep talking: *"bigger tail"*, *"slower"*, *"show me f
 
 ![Nine finished examples](media/shots.jpg)
 
+Painted characters work too. This one is watercolor bent by bones, with a heavy walk, a tail that follows through, and a blurred waterfall:
+
+![Heavy watercolor beast walking through a forest](media/beast.gif)
+
 Other prompts that ship with their finished scenes:
 
 - A girl with a ponytail walks through a misty forest at sunrise, the trees slide past at different speeds.
@@ -25,8 +29,9 @@ You get a normal `.moho` project with named layers, bones and keys, and an mp4 o
 
 ## What it can do
 
+- Watercolor painting with grain, soft bleeds and camera blur, bent by bones
 - Vector drawing, gradients, shading, soft edges, sketchy and crayon looks, SVG paths, text in any installed font
-- Bones, smooth bending, springy parts, walk, run, jump, wave, nod and point
+- Bones, smooth bending, springy parts, walk, heavy walk with planted feet, run, jump, wave, nod and point
 - Lip sync guessed from the words, blinking, switch layers
 - Particles: rain, snow, smoke, fire, explosions, or your own
 - Camera moves, parallax depth, masks, blend modes, morphs, loops, sound
@@ -56,7 +61,8 @@ Windows with Moho Pro 13.5.2. Newer versions should open the projects, and macOS
 |---|---|
 | `MOHO_SHOTS_APP` | Path to the Moho program, if it is not found |
 | `MOHO_SHOTS_OUT` | Where shots are saved. Default: `Moho Shots` in your home folder |
-| `MOHO_SHOTS_LUA=0` | Refuse scenes that contain Lua |
+| `MOHO_SHOTS_LUA=0` | Refuse scenes and projects that contain Lua |
+| `MOHO_SHOTS_NETWORK=1` | Allow files on other computers (`\\server\share`), which are refused by default |
 
 ## Tools
 
@@ -77,16 +83,18 @@ Agents that show MCP prompts also get six starters: `scene`, `character`, `drawi
 
 - Smart bone actions, mesh warps and 3D models can be used from existing projects, but not created.
 - Lip sync follows the spelling. It suits cartoons, not close matching to a recording.
-- Changes made by hand in Moho don't flow back into the scene text.
+- Changes made by hand in Moho don't flow back into the scene text. If the shot is made again, your version is kept beside it.
+- A painted scene takes 10 to 20 seconds the first time. Paint does not animate by itself, only through bones and layers.
 - `.anme` files must be saved again in Moho 12 or newer first.
 
 ## Safety
 
-Lua in scenes and in `.moho` files runs with your rights when Moho renders. Read scenes and projects from strangers first, or
-set `MOHO_SHOTS_LUA=0`, which covers scenes but not projects brought in with `use`.
+Lua in scenes and in `.moho` files runs with your rights when Moho renders. So `.moho` files from elsewhere that contain Lua are listed but
+not rendered, until you move them into the shots folder. Read scenes from strangers first, or set `MOHO_SHOTS_LUA=0` to refuse all Lua.
+Paths to other computers are refused. The server itself makes no network connections.
 
 ## Tests
 
-`uv run tests/check_language.py` needs no Moho. `uv run tests/check_mcp.py --render` does.
+`check_language.py`, `check_walk.py` and `check_safety.py` (hostile and damaged input) in `tests` need no Moho. `uv run tests/check_mcp.py --render` does.
 
 MIT licence. Not affiliated with Lost Marble. Moho is their trademark.
