@@ -55,8 +55,7 @@ Windows with Moho Pro 13.5.2. Newer versions should open the projects, and macOS
 claude plugin install moho-shots --marketplace toolhail/moho-shots-mcp
 ```
 
-then restart Claude Code. If it does not know `--marketplace`, update Claude Code, or run `claude plugin marketplace add toolhail/moho-shots-mcp`
-and `claude plugin install moho-shots@moho-shots`. If the tools are missing the first time, the download was still running: open `/mcp` and
+then restart Claude Code. It needs Claude Code 2.1.292 or newer: run `claude update` first if the command fails. If the tools are missing the first time, the download was still running: open `/mcp` and
 reconnect. Get new versions with `claude plugin marketplace update moho-shots` and `claude plugin update moho-shots@moho-shots`.
 
 **Apps that open `.mcpb` files, such as Claude Desktop:** download the file from
