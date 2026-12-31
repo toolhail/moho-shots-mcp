@@ -2,6 +2,8 @@
 
 Describe an animation in plain words and let your AI agent build it in Moho: characters, rigs, movement, effects and titles.
 
+In Claude Code: `claude plugin install moho-shots --marketplace toolhail/moho-shots-mcp` ([other apps and requirements](#setup))
+
 ![Fox trotting through snow](media/fox.gif)
 
 You write a prompt:
@@ -47,11 +49,18 @@ The agent writes a short text for each scene. You never have to read it, but you
 Needs Moho Pro 13.5 with a licence, [uv](https://docs.astral.sh/uv/), and an agent that supports MCP. Built and tested on
 Windows with Moho Pro 13.5.2. Newer versions should open the projects, and macOS paths are included, but neither is tested.
 
+**Claude Code:** with `uv` and Python 3.11 or newer already installed, run
+
+```
+claude plugin install moho-shots --marketplace toolhail/moho-shots-mcp
+```
+
+then restart Claude Code. If it does not know `--marketplace`, update Claude Code, or run `claude plugin marketplace add toolhail/moho-shots-mcp`
+and `claude plugin install moho-shots@moho-shots`. If the tools are missing the first time, the download was still running: open `/mcp` and
+reconnect. Get new versions with `claude plugin marketplace update moho-shots` and `claude plugin update moho-shots@moho-shots`.
+
 **Apps that open `.mcpb` files, such as Claude Desktop:** download the file from
 [Releases](https://gitlab.com/naokioleo/moho-shots-mcp/-/releases) and open it.
-
-**As a Claude Code plugin:** the repository is one. It needs `uv` and Python 3.11 or newer already installed. If the tools are missing the
-first time, the download was still running: open `/mcp` and reconnect. Try it with `claude --plugin-dir <this folder>`.
 
 **Everything else:**
 

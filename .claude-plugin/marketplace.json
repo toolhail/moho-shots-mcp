@@ -1,0 +1,14 @@
+{
+  "name": "moho-shots",
+  "owner": {
+    "name": "toolhail"
+  },
+  "description": "Moho Shots, installed straight from its repository.",
+  "plugins": [
+    {
+      "name": "moho-shots",
+      "source": "./",
+      "description": "Describe a 2D animation in plain words and get it as an editable Moho project and a movie. Unofficial; needs Moho Pro 13.5."
+    }
+  ]
+}
